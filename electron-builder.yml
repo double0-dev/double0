@@ -96,7 +96,7 @@ mac:
   # staples the ticket into the .app before the dmg and zip are built from
   # it. With NONE of the three set it logs "skipped macOS notarization" and
   # carries on, so `pnpm build:unpack` and `pnpm build:mac` are unchanged
-  # for local work; only scripts/release-mac.sh supplies them. That silent skip is exactly why
+  # for local work; only the release workflow supplies them. That silent skip is exactly why
   # check-mac-signature.sh verifies the stapled ticket rather than trusting
   # this flag.
   notarize: true

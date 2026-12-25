@@ -1,6 +1,6 @@
 {
   "name": "double0-desktop",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "double0 desktop client (Electron + TanStack Router)",
   "main": "./out/main/index.js",
   "desktopName": "double0-desktop.desktop",

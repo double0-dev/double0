@@ -25,15 +25,16 @@ export function SupportRow(): React.JSX.Element {
       description={
         <>
           A question or a bug to report - write to{' '}
-          <SupportLink className="text-primary underline-offset-2 hover:underline" />. See the{' '}
+          <SupportLink className="text-primary underline-offset-2 hover:underline" />. No analytics,
+          no crash reports - see the{' '}
           <button
             type="button"
             onClick={() => openExternal(PRIVACY_URL)}
             className="text-primary underline-offset-2 hover:underline"
           >
             Privacy Policy
-          </button>{' '}
-          for what leaves this computer.
+          </button>
+          .
         </>
       }
       buttonLabel="Email us…"

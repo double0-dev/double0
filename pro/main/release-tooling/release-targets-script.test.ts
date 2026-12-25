@@ -16,8 +16,13 @@ describe('releaseMatrix', () => {
     expect(() => releaseMatrix(['macos'])).toThrow(/unknown target.*macos/);
   });
 
-  it('builds nothing for macOS on a hosted runner - the signing key stays on the Mac', () => {
-    expect(() => releaseMatrix(['mac'])).toThrow(/unknown target/);
-    expect(JSON.stringify(TARGETS)).not.toMatch(/mac|self-hosted/);
+  it('builds both mac architectures in one run - one latest-mac.yml has to list both', () => {
+    const mac = releaseMatrix(['mac']).include;
+    expect(mac).toHaveLength(1);
+    expect(mac[0]).toMatchObject({ flags: '--mac --arm64 --x64', yml: 'latest-mac.yml' });
+  });
+
+  it('runs on hosted runners only - a pull request could run code on our own', () => {
+    for (const t of TARGETS) expect(t.os).toMatch(/^(macos|windows|ubuntu)-/);
   });
 });
