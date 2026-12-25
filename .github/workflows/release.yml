@@ -151,7 +151,7 @@ jobs:
           pnpm exec electron-builder --mac zip --arm64 --x64 --publish never
           -c.mac.identity=null -c.mac.notarize=false
       - run: node scripts/check-app-asar.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.name != 'mac'
         with:
           name: dist-${{ matrix.name }}
@@ -171,7 +171,7 @@ jobs:
             [[ -f "$app/Contents/Resources/app-update.yml" ]] || { echo "::error::$app has no app-update.yml - it could never update"; exit 1; }
           done
           tar -cf mac-unsigned.tar -C dist mac/double0.app mac-arm64/double0.app
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.name == 'mac'
         with:
           name: mac-unsigned
@@ -192,7 +192,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: mac-unsigned
           path: unsigned
@@ -217,7 +217,7 @@ jobs:
           [[ -n "$APPLE_TEAM_ID" ]] || { echo "::error::APPLE_TEAM_ID is missing in the release environment"; exit 1; }
           scripts/check-mac-signature.sh dist
       - run: tar -cf mac-signed.tar -C dist mac/double0.app mac-arm64/double0.app
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mac-signed
           path: mac-signed.tar
@@ -243,13 +243,13 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: mac-signed
           path: signed
       - run: tar -xf signed/mac-signed.tar -C signed
       - run: scripts/package-signed-mac.sh signed
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist-mac
           path: |
@@ -273,7 +273,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: dist-*
           path: dist
