@@ -104,7 +104,11 @@ function ProjectDeleteHost({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && finish(null)}>
-      <DialogContent showCloseButton={false} className="gap-4">
+      {/* The lists give way and scroll, never the dialog: its buttons stay on screen. */}
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[calc(100vh-2rem)] flex-col gap-4 *:shrink-0"
+      >
         <div className="flex items-start gap-3.5">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-warning/15">
             <TriangleAlert className="size-5 text-warning" />
@@ -117,19 +121,21 @@ function ProjectDeleteHost({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 rounded-md border border-border bg-muted p-3">
+        <div className="flex min-h-24 shrink! flex-col gap-2.5 rounded-md border border-border bg-muted p-3">
           <span className="text-[11px] font-semibold text-foreground-muted">
             {sessions.length === 1 ? '1 session' : `${sessions.length} sessions`} will be deleted
             {busyCount > 0 && ` - ${busyCount} ${busyCount === 1 ? 'is' : 'are'} still busy`}
           </span>
-          <div className="h-px bg-border" />
-          {sessions.map((row, i) => (
-            <SessionRow key={i} row={row} />
-          ))}
+          <div className="h-px shrink-0 bg-border" />
+          <div className="-mr-2 flex max-h-[260px] min-h-0 flex-col gap-2.5 overflow-y-auto pr-2">
+            {sessions.map((row, i) => (
+              <SessionRow key={i} row={row} />
+            ))}
+          </div>
         </div>
 
         {worktrees.length > 0 && (
-          <div className="flex flex-col gap-2.5 rounded-md border border-border bg-muted p-3">
+          <div className="flex max-h-[160px] min-h-16 shrink! flex-col gap-2.5 overflow-y-auto rounded-md border border-border bg-muted p-3">
             {worktrees.map((s, i) => (
               <div key={i} className="flex items-center gap-2">
                 <FolderGit2 className="size-3.5 shrink-0 text-foreground-muted" />
