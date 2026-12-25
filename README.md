@@ -8,7 +8,7 @@ you.
 Free, open source, no account. Your projects, sessions and tokens stay on your
 computer.
 
-![double0: a project's sessions, the file explorer with git status and the editor](.github/screenshot.png)
+![double0: projects and sessions with what each agent is doing, the editor, and a dev server running in the Commands dock](.github/screenshots/workspace.png)
 
 **[Download the latest release](https://github.com/double0-dev/double0/releases/latest)** ·
 [Website](https://double0.dev) ·
@@ -27,6 +27,14 @@ computer.
   everything.
 - **Your own servers**: run sessions on a machine you reach over ssh.
 - **A task board and Jira**, saved commands, usage and cost per session.
+
+## Screenshots
+
+| Files and editor                                                                     | Git                                                                                       |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| ![The file explorer beside the editor](.github/screenshots/explorer.png)             | ![Branches and worktrees, the commit graph and staged files](.github/screenshots/git.png) |
+| **Tasks**                                                                            | **Pipelines**                                                                             |
+| ![The task board with the agent working on each card](.github/screenshots/tasks.png) | ![CI runs with their status and stages](.github/screenshots/pipelines.png)                |
 
 ## Platforms
 
