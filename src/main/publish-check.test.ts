@@ -52,6 +52,14 @@ describe('machine paths', () => {
     expect(rules(home('emmaw'))).toEqual([]);
     expect(rules(['', 'Users', '...'].join('/'))).toEqual([]);
   });
+
+  it('flags a Linux home folder, never a fixture, a CI machine or part of a URL', () => {
+    const home = (name: string): string => ['', 'home', name, 'code'].join('/');
+    expect(rules(`cd ${home('someone')}`)).toEqual(['machine path']);
+    for (const name of ['emmaw', 'jamesc', 'runner', 'linuxbrew'])
+      expect(rules(home(name)), name).toEqual([]);
+    expect(rules(`https://example.com${home('someone')}`)).toEqual([]);
+  });
 });
 
 describe('credential shapes', () => {
@@ -64,6 +72,19 @@ describe('credential shapes', () => {
     expect(rules(armour(`${run(70)}\n${run(70)}`))).toEqual(['secret']);
     expect(rules(armour('bm90IGEga2V5'))).toEqual([]);
     expect(rules('glpat-abc')).toEqual([]);
+  });
+
+  it('flags payment and cloud keys, chat webhooks and a certificate with its key', () => {
+    const run = (n: number): string => 'aB3dE6gH9k'.repeat(Math.ceil(n / 10)).slice(0, n);
+    const found = [
+      `sk${'_live_'}${run(24)}`,
+      `AI${'za'}${run(35)}`,
+      `https://hooks.slack${'.com/services/'}T0ABC/B0ABC/${run(24)}`,
+      `https://discord${'.com/api/webhooks/'}${'1'.repeat(18)}/${run(68)}`,
+      `MIIJx${'wIBAzCC'}${run(200)}`,
+    ];
+    for (const value of found) expect(rules(value), value.slice(0, 12)).toEqual(['secret']);
+    expect(rules('sk_live_abc https://hooks.slack.com/services/T0/B0/x')).toEqual([]);
   });
 });
 
@@ -92,6 +113,9 @@ describe('files', () => {
     expect(checkPath('.env')).not.toBeNull();
     expect(checkPath('app/.env.production')).not.toBeNull();
     expect(checkPath('build/AuthKey_X.p8')).not.toBeNull();
+    for (const name of ['cert.pfx', '.ssh/id_ed25519', 'x/.netrc', 'release.env'])
+      expect(checkPath(name), name).not.toBeNull();
+    expect(checkPath('.ssh/id_ed25519.pub')).toBeNull();
     expect(checkPath('.env.example')).toBeNull();
     expect(checkPath('src/main/env-path.ts')).toBeNull();
   });

@@ -1484,7 +1484,8 @@ db:generate`.
 - **The pty module compiles on its own OS** (no prebuilt for this Electron):
   never cross-build. Both mac arches build in one run, so `latest-mac.yml`
   lists both. GitHub's runners build every platform, and the Apple secrets live
-  in the `release` environment only, given to the signing step alone.
+  in the `release` environment only, given to `sign-mac` alone - a job that
+  installs and runs no dependency.
 - **electron-builder skips signing and notarization silently** when an identity
   or a key is missing, and the result is "damaged" for every user (v0.1.2):
   `scripts/check-mac-signature.sh` is what proves a mac build shippable.

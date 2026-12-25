@@ -12,10 +12,16 @@ Everything is built on GitHub's runners by `.github/workflows/release.yml`:
 | Windows x64                     | no                       |
 | Linux x64 (`.AppImage`, `.deb`) | -                        |
 
-The Apple certificate and key are secrets of the `release` environment: only a
-`v*` tag the maintainer approved reads them, and only in the step that signs.
-That step runs the packager and its dependencies, so a dependency update is
-reviewed with that in mind.
+macOS takes three jobs, so that no dependency ever runs beside the certificate:
+`build` makes the unsigned apps, `sign-mac` signs and notarizes them with Apple's
+tools alone (`scripts/sign-mac-app.sh`), `package-mac` puts the signed apps into
+the `.dmg` and `.zip`. The certificate and key are secrets of the `release`
+environment: only a `v*` tag the maintainer approved reads them, and only in
+`sign-mac`. Never add an install, a package or an action that runs one to it.
+
+The entitlements are `allow-jit` alone (`build/entitlements.mac.plist`): with
+library validation on, everything the app loads into itself must carry our
+signature - a new native module does, a file downloaded at run time does not.
 
 ## Step by step
 
@@ -24,8 +30,8 @@ reviewed with that in mind.
    onto `main` through a pull request with a green _Quality_ run.
 2. **Tag** that commit: `git tag -a vX.Y.Z -F releases/X.Y.Z.md`, then
    `git push origin vX.Y.Z`. The _Release_ workflow checks it, makes a **draft**
-   release and builds every platform into it (the `release` environment asks for
-   an approval first). macOS is signed, notarized and checked there.
+   release and builds every platform into it. Signing the mac apps waits for the
+   approval the `release` environment asks for.
 3. **Look at the draft**, then publish it:
    `gh workflow run release.yml --ref vX.Y.Z -f step=publish`. The run refuses a
    draft that misses a platform, an architecture or a file, or whose sizes do

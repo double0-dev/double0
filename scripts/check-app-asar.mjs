@@ -174,22 +174,20 @@ export function missingPackages(closure, inArchive) {
 }
 
 /**
- * Repo-only paths an archive must never hold - sources, plans, agent notes,
- * scripts, configs (electron-builder.yml › files). The code ships bundled in
- * out/; one of these in an archive is source or private notes leaking to
- * every install (pro/ did).
+ * All an archive may hold at its root. Anything else is a repo-only path -
+ * sources, plans, agent notes, scripts, configs, a tool's untracked folder
+ * (electron-builder.yml › files) - leaking to every install (pro/ did). A list
+ * of what ships, not of what must not: a new folder is caught unnamed.
  */
-const REPO_ONLY = [
-  /^(pro|src|docs|scripts|releases|\.claude|\.github)\//,
-  /^(publish-denylist\.txt|tsconfig[^/]*\.json|vitest\.config\.ts|eslint\.config\.mjs|electron\.vite\.config\.ts|electron-builder[^/]*\.yml)$/,
-];
+const SHIPPED =
+  /^(?:(?:out|node_modules|resources|patches)(?:\/|$)|(?:package\.json|LICENSE|NOTICE)$)/;
 
 /** The repo-only entries of an asar listing, as archive paths without the leading slash. */
 export function repoOnlyEntries(entries) {
   const out = [];
   for (const raw of entries) {
     const path = raw.replace(/\\/g, '/').replace(/^\//, '');
-    if (REPO_ONLY.some((re) => re.test(path))) out.push(path);
+    if (path && !SHIPPED.test(path)) out.push(path);
   }
   return out;
 }

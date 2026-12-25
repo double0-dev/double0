@@ -3,8 +3,8 @@
 # step `publish`, checks the whole draft and makes it live.
 #
 # The Apple credentials are secrets of the `release` environment: only a `v*` tag
-# a maintainer approved can read them, and only the one step that signs is given
-# them.
+# a maintainer approved can read them, and only in the job that signs, which runs
+# no dependency.
 #
 # The jobs that run dependency code (install scripts, tests, bundlers) hold a
 # read-only token; the jobs that may write run nothing but GitHub's own tools and
@@ -109,6 +109,8 @@ jobs:
             gh release create "$TAG" "${flags[@]}"
           fi
 
+  # Runs every dependency, so it is given no secret. Windows and Linux leave it
+  # finished; the mac apps leave it unsigned, for `sign-mac`.
   build:
     needs: [check, draft]
     if: ${{ !cancelled() && needs.check.result == 'success' && needs.draft.result != 'failure' && inputs.step != 'publish' }}
@@ -116,9 +118,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.check.outputs.targets) }}
     runs-on: ${{ matrix.os }}
-    # macOS packages twice and waits for Apple's notarization.
-    timeout-minutes: 90
-    environment: release
+    timeout-minutes: 60
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       VITE_OFFICIAL_BUILD: '1'
@@ -126,17 +126,6 @@ jobs:
       run:
         shell: bash
     steps:
-      # Said at once, not after a build: electron-builder skips signing and
-      # notarization without a word when a value is missing.
-      - name: The Apple secrets are set
-        if: matrix.name == 'mac'
-        env:
-          COMPLETE: >-
-            ${{ secrets.CSC_LINK != '' && secrets.CSC_KEY_PASSWORD != '' &&
-            secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' &&
-            secrets.APPLE_API_ISSUER != '' && secrets.APPLE_TEAM_ID != '' }}
-        run: |
-          [[ "$COMPLETE" == true ]] || { echo "::error::an Apple secret is missing in the release environment - pro/docs/deploy.md, Setup"; exit 1; }
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
@@ -154,33 +143,19 @@ jobs:
       - name: Package
         if: matrix.name != 'mac'
         run: pnpm exec electron-builder ${{ matrix.flags }} --publish never
-      - name: Package, sign and notarize
+      # A `zip`, not `dir`: electron-builder writes the app's update address
+      # (app-update.yml) only for a target that can update. The zip is dropped.
+      - name: Package, unsigned
         if: matrix.name == 'mac'
-        env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          # The notarizer takes the key as a file.
-          export APPLE_API_KEY="$RUNNER_TEMP/notary.p8"
-          trap 'rm -f "$APPLE_API_KEY"' EXIT
-          (umask 077 && printf '%s\n' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY")
-          unset APPLE_API_KEY_P8
-          pnpm exec electron-builder ${{ matrix.flags }} --publish never
+        run: >-
+          pnpm exec electron-builder --mac zip --arm64 --x64 --publish never
+          -c.mac.identity=null -c.mac.notarize=false
       - run: node scripts/check-app-asar.mjs
-      # The team too: an installed app refuses an update another team signed.
-      - run: scripts/check-mac-signature.sh dist
-        if: matrix.name == 'mac'
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.name != 'mac'
         with:
           name: dist-${{ matrix.name }}
           path: |
-            dist/*.dmg
-            dist/*.zip
             dist/*.exe
             dist/*.AppImage
             dist/*.deb
@@ -188,12 +163,108 @@ jobs:
             dist/${{ matrix.yml }}
           if-no-files-found: error
           retention-days: 1
+      # A tar: an artifact keeps neither links nor the executable bit.
+      - name: Hand the unsigned apps over
+        if: matrix.name == 'mac'
+        run: |
+          for app in dist/mac/double0.app dist/mac-arm64/double0.app; do
+            [[ -f "$app/Contents/Resources/app-update.yml" ]] || { echo "::error::$app has no app-update.yml - it could never update"; exit 1; }
+          done
+          tar -cf mac-unsigned.tar -C dist mac/double0.app mac-arm64/double0.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: matrix.name == 'mac'
+        with:
+          name: mac-unsigned
+          path: mac-unsigned.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job the Apple secrets reach. It installs nothing and starts nothing
+  # out of the app: Apple's tools and our shell scripts only.
+  sign-mac:
+    needs: [check, build]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.build.result == 'success' }}
+    runs-on: macos-latest
+    # Waits for Apple's notarization.
+    timeout-minutes: 60
+    environment: release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac-unsigned
+          path: unsigned
+      - run: mkdir dist && tar -xf unsigned/mac-unsigned.tar -C dist
+      - name: Sign and notarize
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          # A missing secret reads as an empty value, never as an error.
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [[ -n "${!name}" ]] || { echo "::error::$name is missing in the release environment - pro/docs/deploy.md, Setup"; exit 1; }
+          done
+          scripts/sign-mac-app.sh dist
+      # The team too: an installed app refuses an update another team signed.
+      - env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          [[ -n "$APPLE_TEAM_ID" ]] || { echo "::error::APPLE_TEAM_ID is missing in the release environment"; exit 1; }
+          scripts/check-mac-signature.sh dist
+      - run: tar -cf mac-signed.tar -C dist mac/double0.app mac-arm64/double0.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mac-signed
+          path: mac-signed.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # The .dmg and .zip around the signed apps. Dependencies run again here, with no
+  # secret: one that changed the app would break its signature.
+  package-mac:
+    needs: [check, sign-mac]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.sign-mac.result == 'success' }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      # No dependency cache here: a cache another run wrote must not reach a
+      # release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mac-signed
+          path: signed
+      - run: tar -xf signed/mac-signed.tar -C signed
+      - run: scripts/package-signed-mac.sh signed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist-mac
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest-mac.yml
+          if-no-files-found: error
+          retention-days: 1
 
   # Apart from the build on purpose: a job's token is within reach of everything
   # that runs in it, and the build runs every dependency we have. This one runs
   # nothing but GitHub's own tools.
   upload:
-    needs: [check, build]
+    needs: [check, build, package-mac]
     if: ${{ !cancelled() && needs.build.result != 'skipped' && needs.check.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
