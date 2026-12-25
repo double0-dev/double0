@@ -4,8 +4,14 @@ import { createRoot } from 'react-dom/client';
 /** How long a closed dialog's root stays mounted: its close animation. */
 const CLOSE_ANIMATION_MS = 250;
 
-/** Roots whose dialog has answered and whose unmount is still on its timer. */
-const closing = new Set<() => void>();
+const shared = globalThis as { __d0ClosingRoots?: Set<() => void> };
+
+/**
+ * Roots whose dialog has answered and whose unmount is still on its timer. One
+ * set per window, not per copy of this module: a test that resets its modules
+ * opens dialogs through a second copy, which the test setup must flush too.
+ */
+const closing = (shared.__d0ClosingRoots ??= new Set());
 
 /**
  * Mount a one-off root into `document.body` for an imperative dialog

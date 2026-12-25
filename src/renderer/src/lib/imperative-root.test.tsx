@@ -55,4 +55,24 @@ describe('presentImperative', () => {
     act(() => unmountClosedImperativeRoots());
     expect(shown('Still open')).toBe(false);
   });
+
+  it('unmounts a root opened by a second copy of the module', async () => {
+    // A test file that resets its modules opens dialogs through a fresh copy,
+    // while the test setup keeps the first one: the fresh copy's timer fired
+    // after teardown and failed a CI run in which every test had passed.
+    vi.resetModules();
+    const fresh = await import('@renderer/lib/imperative-root');
+    expect(fresh.presentImperative).not.toBe(presentImperative);
+    let close: (() => void) | undefined;
+    await act(async () => {
+      void fresh.presentImperative<void>((done) => {
+        close = () => done();
+        return <p>from the second copy</p>;
+      });
+    });
+    expect(document.body.textContent).toContain('from the second copy');
+    act(() => close?.());
+    act(() => unmountClosedImperativeRoots());
+    expect(document.body.textContent).not.toContain('from the second copy');
+  });
 });
