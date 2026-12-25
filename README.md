@@ -106,9 +106,6 @@ Bug reports and pull requests are welcome - see
 [CONTRIBUTING.md](CONTRIBUTING.md). Please report a vulnerability privately:
 [SECURITY.md](SECURITY.md).
 
-Coming from double0 Core? It kept its data in a folder of its own: use
-Settings › Export there and Import here.
-
 ## License
 
 [Apache License 2.0](LICENSE). Third-party code in this repository is listed in
