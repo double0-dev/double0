@@ -4,16 +4,17 @@
 // The installers GitHub builds, one target per OS, and the matrix the release
 // and trial workflows run: every target builds on its own OS - the terminal's
 // pty module has no prebuilt for this Electron and node-gyp does not
-// cross-compile. macOS is not here: scripts/release-mac.sh builds it on the
-// maintainer's Mac, where the signing key is.
+// cross-compile between systems. Both mac architectures come from one run: the
+// updater reads a single latest-mac.yml that has to list both.
 //
-//   node scripts/release-targets.mjs win linux   → {"include":[…]} on stdout
+//   node scripts/release-targets.mjs mac win linux   → {"include":[…]} on stdout
 //
 // `yml` is the feed file electron-builder writes for the target.
 
 import { isMain } from './is-main.mjs';
 
 export const TARGETS = [
+  { name: 'mac', os: 'macos-latest', flags: '--mac --arm64 --x64', yml: 'latest-mac.yml' },
   { name: 'win', os: 'windows-latest', flags: '--win --x64', yml: 'latest.yml' },
   { name: 'linux', os: 'ubuntu-latest', flags: '--linux --x64', yml: 'latest-linux.yml' },
 ];

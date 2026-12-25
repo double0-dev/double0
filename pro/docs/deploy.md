@@ -4,14 +4,18 @@ A release is a version bump, a tag and a GitHub release that holds the
 installers. The app checks those releases by itself
 (`pro/main/updater/updater.ts`).
 
-| What              | Where it is built                                  | Signed                   |
-| ----------------- | -------------------------------------------------- | ------------------------ |
-| macOS arm64 + x64 | the maintainer's Mac, `scripts/release-mac.sh`     | Developer ID + notarized |
-| Windows x64       | GitHub, `.github/workflows/release.yml`            | no                       |
-| Linux x64         | GitHub, the same workflow (`.AppImage` and `.deb`) | -                        |
+Everything is built on GitHub's runners by `.github/workflows/release.yml`:
 
-The Apple certificate and key exist only on that Mac. GitHub holds no
-secret.
+| What                            | Signed                   |
+| ------------------------------- | ------------------------ |
+| macOS arm64 + x64               | Developer ID + notarized |
+| Windows x64                     | no                       |
+| Linux x64 (`.AppImage`, `.deb`) | -                        |
+
+The Apple certificate and key are secrets of the `release` environment: only a
+`v*` tag the maintainer approved reads them, and only in the step that signs.
+That step runs the packager and its dependencies, so a dependency update is
+reviewed with that in mind.
 
 ## Step by step
 
@@ -20,16 +24,13 @@ secret.
    onto `main` through a pull request with a green _Quality_ run.
 2. **Tag** that commit: `git tag -a vX.Y.Z -F releases/X.Y.Z.md`, then
    `git push origin vX.Y.Z`. The _Release_ workflow checks it, makes a **draft**
-   release and builds Windows and Linux into it (the `release` environment asks
-   for an approval first).
-3. **macOS**, on the Mac with the tag checked out:
-   `scripts/release-mac.sh vX.Y.Z`. It builds, signs, notarizes, checks and adds
-   the files to the draft.
-4. **Look at the draft**, then publish it:
+   release and builds every platform into it (the `release` environment asks for
+   an approval first). macOS is signed, notarized and checked there.
+3. **Look at the draft**, then publish it:
    `gh workflow run release.yml --ref vX.Y.Z -f step=publish`. The run refuses a
    draft that misses a platform, an architecture or a file, or whose sizes do
    not match.
-5. **Check**: an installed app offers the new version, and updates in place on
+4. **Check**: an installed app offers the new version, and updates in place on
    macOS.
 
 **A release candidate** is the same with a version like `0.9.0-rc.1`, its own
@@ -39,9 +40,9 @@ offered it, but an installed candidate is offered the final version.
 ## When something goes wrong
 
 - **A build failed for a reason outside the code** (a network error, an expired
-  Apple agreement): run it again. Windows and Linux:
-  `gh workflow run release.yml --ref vX.Y.Z -f step=build`. macOS: the script
-  again.
+  Apple agreement): run it again, all platforms:
+  `gh workflow run release.yml --ref vX.Y.Z -f step=build`, or only the failed
+  jobs: `gh run rerun <run id> --failed`.
 - **The code or the workflow is wrong**: fix it and release a new version. A tag
   never moves, and a run uses the workflow of its tag.
 - **A published release is bad**: turn it back into a draft
@@ -49,9 +50,9 @@ offered it, but an installed candidate is offered the final version.
   everyone who has not updated. Whoever has waits for the next version - the
   updater never goes back.
 
-Two things to try before a release that changes packaging: the _Package (trial)_
-workflow for Windows and Linux, and `scripts/release-mac.sh --dry-run`. Neither
-uploads anything.
+Before a release that changes packaging, run the _Package (trial)_ workflow: it
+packages every platform and uploads nothing. Its mac app is unsigned - only a
+release, or a release candidate, proves signing and notarization.
 
 ## Setup
 
@@ -62,10 +63,22 @@ _Quality_ run. Actions need an approval to run for outside contributors, and the
 default token can only read. **Never attach a self-hosted runner** to this
 repository: a pull request could run code on it.
 
-**The Mac** - a _Developer ID Application_ certificate (in the login
-keychain, or as a `.p12` file the env file names), the
-`gh` CLI signed in, and `~/.config/double0/release.env`, readable by its owner
-only, with the values the top of `scripts/release-mac.sh` lists. In the clone
+**The Apple secrets**, all in the `release` environment, never repository
+secrets (any branch's workflow could read those):
+
+| Secret             | Value                                                                  |
+| ------------------ | ---------------------------------------------------------------------- |
+| `CSC_LINK`         | the _Developer ID Application_ certificate and key, a `.p12` in base64 |
+| `CSC_KEY_PASSWORD` | the password of that `.p12`                                            |
+| `APPLE_API_KEY_P8` | the text of the App Store Connect `.p8` key                            |
+| `APPLE_API_KEY_ID` | that key's id                                                          |
+| `APPLE_API_ISSUER` | its issuer id                                                          |
+| `APPLE_TEAM_ID`    | the team that signs; another one's signature fails the build           |
+
+Set one with `gh secret set <name> --env release`, which reads the value from
+stdin (`base64 -i cert.p12 | gh secret set CSC_LINK --env release`).
+
+**The maintainer's clone** - the `gh` CLI signed in. In the clone
 of its own that releases are made from, **and in every older clone of the former
 private repository**: `git config core.hooksPath <this clone>/scripts/hooks` - the
 pre-push check that refuses to publish other history, denied names and
