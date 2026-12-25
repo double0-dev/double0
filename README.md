@@ -81,12 +81,14 @@ hard-won gotchas are in [.claude/CLAUDE.md](.claude/CLAUDE.md) and
 
 - No account, no analytics, no usage statistics, no crash reports.
 - An official build asks GitHub for new releases. GitHub sees your IP address,
-  as with any download. You can turn the automatic check off.
+  as with any download, and the check carries a random id and your platform.
+  You can turn the automatic check off.
 - The commit graph shows authors' pictures: it asks gravatar.com with a hash of
   each author's e-mail address, or the hosting service you connected.
-- Some features download when you use them: language servers from the npm
-  registry, the list of chat agents from the Agent Client Protocol's registry,
-  Node.js for a server you add.
+- Some features download when you use them: language servers and chat agents
+  from the npm registry, the list of chat agents from the Agent Client Protocol's registry,
+  Node.js for a server you add. On Windows and Linux the spell checker may
+  download a dictionary from Google.
 - What you connect (GitHub, GitLab, Jira) is contacted directly from your
   computer, with tokens encrypted by your system's keychain.
 
