@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SupportRow } from './support-links';
 
-/** Settings › General › Support: where to write, and what leaves this computer. */
+/** Settings › General › Support: where to write, and that nothing is reported. */
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
