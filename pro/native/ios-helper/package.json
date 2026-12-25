@@ -1,0 +1,7 @@
+{
+  "name": "synara-device-helper",
+  "version": "0.0.0-240c055",
+  "private": true,
+  "description": "The iOS simulator helper double0 compiles on the user's Mac (adapted, see NOTICE.md).",
+  "license": "MIT"
+}

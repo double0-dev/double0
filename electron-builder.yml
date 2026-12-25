@@ -1,0 +1,151 @@
+appId: com.double0.desktop
+productName: double0
+# The app's own link scheme: `://open` brings it to the front (macOS CFBundleURLTypes +
+# Windows/Linux protocol registration in packaged builds; dev registers at
+# runtime via setAsDefaultProtocolClient).
+protocols:
+  - name: double0
+    schemes:
+      - com.double0.desktop
+directories:
+  buildResources: build
+files:
+  # An include first: with only exclusions electron-builder adds its own
+  # `!**/node_modules/**` (app-builder-lib fileMatcher), which is harmless for
+  # the app's dependencies (collected separately) but dropped the host
+  # runtime's pty package under out/main/remote - the last line puts it back.
+  # scripts/check-app-asar.mjs checks the unpacked runtime after every package.
+  - '**/*'
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.app.json}'
+  - '!docs/**'
+  # Its code ships bundled in out/
+  # like src/'s.
+  - '!pro/**'
+  # Repo-only folders and configs: the first release shipped the agent
+  # instructions, release notes and lint/test configs inside app.asar.
+  - '!{.claude,.github,scripts,releases,coverage,out/*.tsbuildinfo}/**'
+  # The macOS pty build cache (pro/scripts/remote-runtime.mjs): its files already
+  # ship inside out/main/remote, the folder the app pushes to a host.
+  - '!resources/remote/**'
+  - '!{.nvmrc,publish-denylist.txt,CONTRIBUTING.md,SECURITY.md,CODE_OF_CONDUCT.md}'
+  - '!{components.json,drizzle.config.ts,eslint.config.mjs,tsr.config.json,vitest.config.ts,vite.drive.config.mts,tsconfig.web.tsbuildinfo,.eslintcache}'
+  # Source maps never ship, node_modules' own included.
+  - '!**/*.map'
+  # Never runs and is aliased away in the bundles; its LGPL would otherwise
+  # ship (src/renderer/src/lib/monaco/jschardet-stub.ts, check-app-asar.mjs › LEFT_OUT).
+  - '!**/node_modules/jschardet/**'
+  - 'out/main/remote/node_modules/**'
+asarUnpack:
+  - resources/**
+  # PGlite ships a WASM build + data files that can't be read from inside an asar.
+  - '**/node_modules/@electric-sql/pglite/**'
+  # The remote daemon runtime main tars up and pushes to a host:
+  # plain files, so the `tar` package and
+  # the hash of the bundle read them off disk, not through the asar layer.
+  - out/main/remote/**
+  # The app's helper sources, compiled on the user's machine
+  # (pro/scripts/build.mjs › mainPlugins): swiftc reads real files.
+  - out/main/device/**
+extraResources:
+  # Ship the drizzle migration files as a plain folder in Resources so the
+  # migrator can read them at runtime (see src/main/db/migrate.ts).
+  - from: src/main/db/migrations
+    to: migrations
+win:
+  executableName: double0
+  target:
+    - nsis
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  category: public.app-category.productivity
+  # Arch in the name: arm64 + x64 builds land in one feed directory, and the
+  # updater picks the installer for the running machine by that suffix.
+  artifactName: ${name}-${version}-${arch}.${ext}
+  target:
+    - dmg
+    - zip
+  entitlementsInherit: build/entitlements.mac.plist
+  # No `identity` key on purpose: electron-builder finds the Developer ID
+  # Application certificate itself - in CI the only one CSC_LINK imported
+  # into its own temporary keychain, locally the one in the login keychain
+  # (set CSC_NAME to pin a specific identity when several match - the name
+  # WITHOUT the "Developer ID Application: " prefix, which it rejects). It has to
+  # find one: electron-builder ≥ 26.16 no longer falls back to an ad-hoc
+  # signature when it finds none, it silently skips signing, and a bundle
+  # carrying only the linker's stamp on the Electron binary is "damaged"
+  # for every user with no way to open it (v0.1.2).
+  # scripts/check-mac-signature.sh proves the real signature landed.
+  extendInfo:
+    NSCameraUsageDescription: Application requests access to the device's camera.
+    NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  # Signing alone still leaves "Apple could not verify this app"; the
+  # notarization ticket is what clears it. @electron/notarize reads the App
+  # Store Connect API key from the environment - APPLE_API_KEY (a PATH to
+  # the .p8, not its contents), APPLE_API_KEY_ID and APPLE_API_ISSUER - and
+  # staples the ticket into the .app before the dmg and zip are built from
+  # it. With NONE of the three set it logs "skipped macOS notarization" and
+  # carries on, so `pnpm build:unpack` and `pnpm build:mac` are unchanged
+  # for local work; only scripts/release-mac.sh supplies them. That silent skip is exactly why
+  # check-mac-signature.sh verifies the stapled ticket rather than trusting
+  # this flag.
+  notarize: true
+linux:
+  target:
+    - AppImage
+    - deb
+  maintainer: double0
+  category: Utility
+  # The desktop entry is named after package.json's desktopName, which Electron
+  # also reports as the window's app id - so the desktop ties the running window
+  # (and its launcher badge) to this entry (2026-10-29).
+  syncDesktopName: true
+  # Package-manager and launcher text; package.json's description is a dev note.
+  synopsis: Agentic workspace for coding agents
+  description: An agentic workspace for coding agents, terminals, files and git.
+deb:
+  # electron-builder's default list, plus desktop-file-utils: the postinst
+  # registers the app's link scheme through update-desktop-database only when
+  # it exists, and a minimal install has none (WSL, 2026-10-29). A custom list replaces the default one.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - desktop-file-utils
+appImage:
+  artifactName: ${name}-${version}.${ext}
+# Rebuild native modules per target arch before packaging. The terminal's pty
+# module has no downloadable prebuilt for this Electron,
+# so it is compiled on the build machine - and the x64 macOS
+# build from an arm64 Mac needs its own compile, or the Intel app ships an
+# arm64 binary and crashes on launch.
+npmRebuild: true
+# Updates come from the public GitHub releases.
+# electron-builder bakes this into the app as resources/app-update.yml and
+# writes latest-*.yml next to the artifacts. With this provider, a token and a
+# tag it would also upload by itself: every build passes `--publish never`, the
+# release path uploads to a draft it checks first. On macOS a clicked Download
+# fetches the `zip` target and Squirrel.Mac installs it in place on restart -
+# keep the zip target and the signing, Squirrel refuses a bundle whose
+# signature doesn't match the running app's.
+publish:
+  provider: github
+  owner: double0-dev
+  repo: double0
+  releaseType: release

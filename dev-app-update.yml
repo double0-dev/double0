@@ -1,0 +1,9 @@
+# Development stand-in for the `app-update.yml` electron-builder bakes into a
+# packaged app from electron-builder.yml's `publish` block. A dev instance has
+# no updater; `DOUBLE0_DEV_UPDATER=1 pnpm dev` turns it on and reads this file
+# (pro/main/updater/updater.ts › forceDevUpdateConfig). Point it at a scratch
+# repository to try a release. Not shipped (electron-builder.yml `files`).
+provider: github
+owner: double0-dev
+repo: double0
+updaterCacheDirName: double0-updater

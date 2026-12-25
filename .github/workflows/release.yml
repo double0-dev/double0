@@ -1,0 +1,217 @@
+# A release (pro/docs/deploy.md). A `v*` tag creates a DRAFT and builds Windows
+# and Linux into it. The mac files are built, signed and notarized on the
+# maintainer's Mac by scripts/release-mac.sh, which adds them to the same draft -
+# no Apple credential is ever here. Then the same workflow, run by hand on the
+# tag with step `publish`, checks the whole draft and makes it live.
+#
+# The jobs that run dependency code (install scripts, tests, bundlers) hold a
+# read-only token; the jobs that may write run nothing but GitHub's own tools and
+# our dependency-free scripts.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+  # From the tag: `gh workflow run release.yml --ref v0.9.0 -f step=publish`.
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'build = Windows and Linux again into the draft, publish = check the draft and make it live'
+        type: choice
+        options: [publish, build]
+        default: publish
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      targets: ${{ steps.version.outputs.targets }}
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: version
+        name: The tag, the version and the notes agree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STEP: ${{ inputs.step }}
+        run: |
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || { echo "::error::run this from a v* tag"; exit 1; }
+          version="${TAG#v}"
+          have="$(node -p "require('./package.json').version")"
+          [[ "$have" == "$version" ]] || { echo "::error::package.json says $have, the tag $version"; exit 1; }
+          [[ -s "releases/$version.md" ]] || { echo "::error::releases/$version.md is missing"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          # A published release is never rebuilt: installed apps read it, and for
+          # minutes its yml would name files that changed. (A read token sees only
+          # published ones.)
+          if [[ "$STEP" == build ]] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG is published - release a new version"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "targets=$(node scripts/release-targets.mjs win linux)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: inputs.step != 'publish'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: inputs.step != 'publish'
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+        if: inputs.step != 'publish'
+      - run: pnpm quality
+        if: inputs.step != 'publish'
+
+  draft:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      # The notes file only: no dependency is installed in this job.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: releases
+      - run: |
+          # Asked of the list, so that a failed request stops the job: read as "no
+          # release" it would make a second draft of the same tag.
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq '.[] | select(.tag_name == env.TAG) | .id')"
+          if [[ -n "$existing" ]]; then
+            echo "$TAG already has a release - keeping it"
+          else
+            flags=(--draft --verify-tag --title "$TAG" --notes-file "releases/$VERSION.md")
+            [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+            gh release create "$TAG" "${flags[@]}"
+          fi
+
+  build:
+    needs: [check, draft]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.draft.result != 'failure' && inputs.step != 'publish' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.targets) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    environment: release
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      VITE_OFFICIAL_BUILD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      # No dependency cache here: a cache another run wrote must not reach a
+      # release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec electron-vite build
+      - run: node scripts/check-main-bundle.mjs
+      - run: node scripts/check-remote-runtime.mjs
+      - run: pnpm exec electron-builder ${{ matrix.flags }} --publish never
+      - run: node scripts/check-app-asar.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.blockmap
+            dist/${{ matrix.yml }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # Apart from the build on purpose: a job's token is within reach of everything
+  # that runs in it, and the build runs every dependency we have. This one runs
+  # nothing but GitHub's own tools.
+  upload:
+    needs: [check, build]
+    if: ${{ !cancelled() && needs.build.result != 'skipped' && needs.check.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      # The ymls go last: they are what the app reads, and must never name a
+      # file that is not there yet.
+      - run: |
+          shopt -s nullglob
+          ymls=(dist/latest*.yml)
+          files=()
+          for f in dist/*; do [[ "$f" == dist/latest*.yml ]] || files+=("$f"); done
+          [[ ${#files[@]} -gt 0 && ${#ymls[@]} -gt 0 ]] || { echo "::error::nothing was built"; exit 1; }
+          gh release upload "$TAG" "${files[@]}" --clobber
+          gh release upload "$TAG" "${ymls[@]}" --clobber
+
+  publish:
+    needs: check
+    if: inputs.step == 'publish'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      # Plain Node scripts: no dependency is installed in this job.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check the draft holds every platform, and write its releases.json
+        run: |
+          mkdir release
+          gh release view "$TAG" --json assets --jq '[.assets[] | {name, size, state}]' > release/assets.json
+          gh release download "$TAG" --pattern 'latest*.yml' --dir release
+          node scripts/release-feed.mjs --version "$VERSION" --dir release \
+            --base "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" \
+            --notes "releases/$VERSION.md"
+          gh release upload "$TAG" release/releases.json --clobber
+      - name: Make it live
+        run: |
+          if [[ "$VERSION" == *-* ]]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi

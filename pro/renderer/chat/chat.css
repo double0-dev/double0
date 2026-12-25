@@ -1,0 +1,77 @@
+/* The chat view's own styles; the rendered
+   markdown and the syntax colors it shares with the editor's preview are
+   core's (.rendered-markdown, assets/code-highlight.css). */
+
+/* Chat messages arriving (chat-messages.tsx): your message rises out of the
+   input, the agent's parts fade in as they land. History shown on open never
+   animates; under prefers-reduced-motion nothing moves. */
+@keyframes chat-in-user {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.chat-enter-user {
+  transform-origin: bottom right;
+  animation: chat-in-user 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.chat-enter {
+  animation: chat-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-enter-user,
+  .chat-enter {
+    animation: none;
+  }
+}
+
+/* Chat diffs read in the system monospace (SF Mono on macOS), whatever the
+   app's monospace setting: decided 2026-10-05, matched to how a diff
+   looked in the chat with no font chosen. The tool cards' commands, paths and
+   output too: a chosen app font re-points `font-mono` to itself, and output
+   in a proportional face lost its columns (2026-11-08). Code blocks in
+   answers keep the app font. */
+.chat-code {
+  font-family:
+    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+}
+
+/* A reply's Markdown image (chat-image.tsx): fits the column and a sane
+   height, a file the agent attached opens in an image tab on click. */
+.chat-image {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  object-fit: contain;
+}
+.chat-image-open {
+  display: block;
+  max-width: 100%;
+  cursor: zoom-in;
+  border-radius: 6px;
+}
+.chat-image-pending {
+  display: block;
+  height: 120px;
+  width: 200px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}

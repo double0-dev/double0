@@ -1,0 +1,7 @@
+{
+  "name": "scrcpy-server",
+  "version": "5.0.1",
+  "private": true,
+  "description": "The scrcpy server double0 pushes to Android devices for the device tab's screen and input (unmodified release build).",
+  "license": "Apache-2.0"
+}

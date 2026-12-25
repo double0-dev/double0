@@ -1,0 +1,87 @@
+{
+  "package": "@homebridge/node-pty-prebuilt-multiarch",
+  "version": "0.13.1",
+  "source": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/tag/v0.13.1",
+  "darwin": [
+    {
+      "platform": "darwin-arm64",
+      "abi": 108,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v108-darwin-arm64.tar.gz",
+      "sha256": "79ef235ff6346d45baf0b41851a4f75741f679965629fd4b51b6b9b3d4accc89",
+      "files": {
+        "build/Release/pty.node": "105a6870f20b96a8007e83f84fe070d83216b75e0b500a4803859c13c9f14a12",
+        "build/Release/spawn-helper": "800f847e23813a70f2ab60d90d3d97db6da6b59642c2d8ba22e666da1cb6e158"
+      }
+    },
+    {
+      "platform": "darwin-x64",
+      "abi": 108,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v108-darwin-x64.tar.gz",
+      "sha256": "d058fb221528963931d4a56a5e4f19dc3946a749a486fbd51a6c235e2b986c84",
+      "files": {
+        "build/Release/pty.node": "8a7f4da115de5a2ce05d25c094da929a8eef57c8af30626cc8eaac1748c1b541",
+        "build/Release/spawn-helper": "b67579ac8916808527a0b2314bd1292e031114f5d84fd1c3fa264e26edf61283"
+      }
+    },
+    {
+      "platform": "darwin-arm64",
+      "abi": 115,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v115-darwin-arm64.tar.gz",
+      "sha256": "03325251bdbffd3e20712d3b1c481f9dfdffc504c54f0963b39fce50b0259259",
+      "files": {
+        "build/Release/pty.node": "06014466831fd356e7508ba43a7e0ae01e06a41d3695e4b7fd26d14f4b49afd6",
+        "build/Release/spawn-helper": "2783ea84fb5364f83359e8edd54cc414c458217846e9476769eacaacec35dc77"
+      }
+    },
+    {
+      "platform": "darwin-x64",
+      "abi": 115,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v115-darwin-x64.tar.gz",
+      "sha256": "95d0cc0ebf68854a3310401dcfe44590f5f4555e0b9df5071ac222f11812eb6e",
+      "files": {
+        "build/Release/pty.node": "78954331fc7c6a151689bca65e46fcdb8fd59e47884434533be1b92c1571d354",
+        "build/Release/spawn-helper": "ec70151fb7a16c6359e6a741c93291d8a45dc888de14ea0d9fdf6215da081cf3"
+      }
+    },
+    {
+      "platform": "darwin-arm64",
+      "abi": 127,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v127-darwin-arm64.tar.gz",
+      "sha256": "681992bf14f4a540d1deb4f3541c9a50a89a45f0e077f5dcc989e66cb23c57cb",
+      "files": {
+        "build/Release/pty.node": "13b13ac0714f447a1ca28499b8255e7d15a988598bc3c3b5fcfc4b507991d1ce",
+        "build/Release/spawn-helper": "ac0e64e76b4df1c66dca71955a14b6d7718570cd8f56664ed287df4ed0e481bd"
+      }
+    },
+    {
+      "platform": "darwin-x64",
+      "abi": 127,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v127-darwin-x64.tar.gz",
+      "sha256": "e9c952f92a9e14783d1aa4820bfa5c74960c8e9bcf6b431354c2f1ed944acc33",
+      "files": {
+        "build/Release/pty.node": "e7e430e91c4a5bba770ebc5268e8215f1399ace1606aab4d2d565164ab94a9ba",
+        "build/Release/spawn-helper": "85284900b5089e935e1dbbd66e6ad1360635679723a0bf8ae5468fb6be7ad009"
+      }
+    },
+    {
+      "platform": "darwin-arm64",
+      "abi": 137,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v137-darwin-arm64.tar.gz",
+      "sha256": "34b2a42ce67fce00675b93fa2ee3d1771f78dc973b8c1858d38e8401e5ef6dc2",
+      "files": {
+        "build/Release/pty.node": "a5343e089c41f78b6f495409f932d9dd72689d05aa5b618cba336de9580af7ce",
+        "build/Release/spawn-helper": "a3b30a239c92e3f7947eeb6b1a58c6fa5233e80ab55a0e9bb3e4c0519574a0c2"
+      }
+    },
+    {
+      "platform": "darwin-x64",
+      "abi": 137,
+      "url": "https://github.com/homebridge/node-pty-prebuilt-multiarch/releases/download/v0.13.1/node-pty-prebuilt-multiarch-v0.13.1-node-v137-darwin-x64.tar.gz",
+      "sha256": "fe656d791b0bb61341e01fd533a53c57d68e638ecf0aae60f0a6c5876dda89fe",
+      "files": {
+        "build/Release/pty.node": "f026f06127649ce4c0106552f506ca77aeb238ee0855fb93c861b26efd938450",
+        "build/Release/spawn-helper": "9c6a5f4b6f18235729e08ca456ec2e05e696cc9e48a984ac007213ce90bb591b"
+      }
+    }
+  ]
+}

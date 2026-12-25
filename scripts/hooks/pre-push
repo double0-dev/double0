@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse to publish private history (scripts/check-public-push.mjs). $1 is the
+# remote's name, $2 the URL pushed to; other repositories pass.
+exec node "$(dirname "$0")/../check-public-push.mjs" "$2" "$1"

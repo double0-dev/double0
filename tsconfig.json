@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }],
+  "compilerOptions": {
+    "paths": {
+      "@renderer/*": ["./src/renderer/src/*"],
+      "@main/*": ["./src/main/*"],
+      "@pro/main": ["./pro/main/index.ts"],
+      "@pro/preload": ["./pro/preload/index.ts"],
+      "@pro/renderer": ["./pro/renderer/index.ts"],
+      "@pro/daemon": ["./pro/daemon/index.ts"]
+    }
+  }
+}

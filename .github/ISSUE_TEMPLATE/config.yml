@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/double0-dev/double0/security/advisories/new
+    about: Privately, please - never in a public issue

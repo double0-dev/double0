@@ -1,0 +1,42 @@
+# The gate every change passes: types, lint, format, tests, the publish check,
+# and a bundle that builds. Runs on pull requests, forks included - so it holds
+# no secret, its token can only read, and it must never become
+# `pull_request_target` (that would hand a fork's code our permissions).
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The renderer bundle (Monaco alone is ~15 MB of JS) blows Node's default
+      # heap on a hosted runner.
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Compiles the terminal's pty module against Electron.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm quality
+      - run: pnpm exec electron-vite build
+      - run: node scripts/check-main-bundle.mjs
+      - run: node scripts/check-remote-runtime.mjs --allow-missing-downloads

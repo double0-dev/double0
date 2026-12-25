@@ -1,0 +1,36 @@
+{
+  "$comment": "Pro's persisted settings keys. `carried` travel with the settings document and Reset all settings clears them (RendererExtension.settingsStorageKeys); `machineLocal` stay on this machine; `nonStorage` are double0-* literals that are not storage keys. src/renderer/src/lib/settings/settings-transfer.test.ts classifies Pro's keys from here when pro/ is there.",
+  "carried": [
+    "double0-update-settings",
+    "double0-changes-diff-style",
+    "double0-commands-dock-height",
+    "double0-commands-list-width",
+    "double0-task-settings",
+    "double0-changes-font-v2",
+    "double0-notifications",
+    "double0-ship-drafts",
+    "double0-builtin-tools"
+  ],
+  "machineLocal": {
+    "double0-tasks-source": "which board the Tasks window shows per project - session memory keyed by this machine’s project ids",
+    "double0-changes-tasks-view": "what the Changes dock’s TASKS section shows per project (source, columns, JQL) - keyed by this machine’s project ids",
+    "double0-changes-collapsed": "which Changes dock sections and branch folders are collapsed per project - keyed by this machine’s project ids",
+    "double0-changes-sections": "the order the Changes dock’s sections were dragged into - per-install layout memory, like the dock widths",
+    "double0-commands-tab": "whether the Commands dock last showed its SAVED or DETECTED list - per-install UI memory, not a setting",
+    "double0-request-draft": "whether the New pull / merge request dialog’s “Open as a draft” tick was last left on - per-install memory of the last choice, not a setting",
+    "double0-tag-push": "whether the New tag dialog’s “Push to origin” tick was last left on - per-install memory of the last choice, not a setting",
+    "double0-browser-recent": "the URLs browser tabs visited lately, for the new-tab page - this machine’s dev-server addresses",
+    "double0-hosts": "the servers sessions run on - ssh aliases and user@host targets are this machine’s",
+    "double0-project-siblings": "each project’s last Run on host and the sibling picked on each host - project and host ids of this machine",
+    "double0-remote-seed": "the ignored files ticked to copy from this computer into a host’s new worktree, per project pair - this machine’s project ids and its checkout’s files",
+    "double0-device-tabs": "which simulator or device each device tab shows - this machine's device ids",
+    "double0-device-logs-height": "how tall the device tab's log panel was dragged - per-install layout memory",
+    "double0-update-dismissed-version": "which update banner the user closed - per-install UI memory, the next release shows it again",
+    "double0-insights-budgets": "each project's weekly usage budget - keyed by this machine’s project ids, measured on this machine’s agent logs",
+    "double0-insights-alerts": "which usage budget alerts and Monday summary were already shown - per-install memory, not a setting"
+  },
+  "nonStorage": {
+    "double0-focus-commit": "the focus-commit event name",
+    "double0-ok": "what the remote host login tab prints once ssh got through (lib/hosts/login-request.ts)"
+  }
+}

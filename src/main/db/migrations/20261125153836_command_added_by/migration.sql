@@ -1,0 +1,1 @@
+ALTER TABLE "project_commands" ADD COLUMN "addedBy" varchar(64);

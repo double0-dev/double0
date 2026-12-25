@@ -1,0 +1,2 @@
+ALTER TABLE "session_spawns" ADD COLUMN "projectId" uuid;--> statement-breakpoint
+ALTER TABLE "session_spawns" ADD CONSTRAINT "session_spawns_projectId_projects_id_fkey" FOREIGN KEY ("projectId") REFERENCES "projects"("id") ON DELETE CASCADE;

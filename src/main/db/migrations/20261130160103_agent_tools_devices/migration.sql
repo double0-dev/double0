@@ -1,0 +1,1 @@
+ALTER TABLE "project_agent_tools" ADD COLUMN "devices" boolean DEFAULT true NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "project_commands" ADD COLUMN "openPreview" boolean DEFAULT false NOT NULL;
