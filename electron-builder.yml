@@ -28,7 +28,12 @@ files:
   - '!pro/**'
   # Repo-only folders and configs: the first release shipped the agent
   # instructions, release notes and lint/test configs inside app.asar.
-  - '!{.claude,.github,scripts,releases,coverage,out/*.tsbuildinfo}/**'
+  - '!{scripts,releases,coverage,out/*.tsbuildinfo}/**'
+  # Every dot file and folder at the root: tools leave caches and notes there
+  # that git ignores and a package built on a working tree would ship.
+  - '!.*'
+  - '!.*/**'
+  - '!*.log'
   # The macOS pty build cache (pro/scripts/remote-runtime.mjs): its files already
   # ship inside out/main/remote, the folder the app pushes to a host.
   - '!resources/remote/**'

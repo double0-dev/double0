@@ -6,9 +6,9 @@
 //
 //   1. a denied name - the maintainer's own list, kept outside the repository
 //      (`DENYLIST`; without it the other three are checked);
-//   2. a machine path (`/Users/<someone>/…`) of anyone but a fixture persona;
+//   2. a machine path (`/Users/<someone>/…`, `/home/<someone>/…`) of anyone but a fixture persona;
 //   3. a credential's shape: a provider token, a private key with a body, a
-//      cloud key id, a reporting address;
+//      cloud key id, a reporting address, a signing certificate;
 //   4. a file that holds secrets by its name (`.env`, `*.p8`, ...).
 //
 //   node scripts/publish-check.mjs            # every tracked file
@@ -27,6 +27,9 @@ import { isMain } from './is-main.mjs';
  * data - Emma Wilson, James Carter), macOS' shared folder, placeholders.
  */
 const FIXTURE_HOME = /^(?:emma[\w-]*|james[\w-]*|Shared|x|me|you|user|name|\.+)$/i;
+
+/** Linux home folders that are a tool's or a CI machine's, not a person's. */
+const SYSTEM_HOME = /^(?:linuxbrew|runner|u)$/;
 
 /** Accents folded, lower case - how the hashes are made. */
 export function tokenHash(token) {
@@ -100,6 +103,14 @@ const SECRETS = [
   ['a crash-reporting token', /\bsntry[su]_[A-Za-z0-9_=+/-]{40,}/g],
   ['a reporting address', /https:\/\/[0-9a-f]{32}@[\w.-]+\/\d+/g],
   ['a signed web token', /\beyJ[\w-]{16,}\.eyJ[\w-]{16,}\.[\w-]{16,}/g],
+  ['a payment key', /\b[sr]k_live_[A-Za-z0-9]{20,}/g],
+  ['a Google API key', /\bAIza[A-Za-z0-9_-]{35}/g],
+  [
+    'a chat webhook',
+    /https:\/\/(?:hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]{20,}|(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\/\d{15,}\/[\w-]{40,})/g,
+  ],
+  // A PKCS#12 file (a signing certificate with its key) as base64.
+  ['a certificate with its key', /\bMII[A-Za-z0-9+/]{2}[AQgw]IBAzCC[A-Za-z0-9+/=]{100,}/g],
   [
     'a private key',
     /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\\nr]*(?:[A-Za-z0-9+/=]{40,}[\s\\nr]*){2,}/g,
@@ -123,6 +134,11 @@ export function checkText(text, denied = new Set()) {
     if (!FIXTURE_HOME.test(m[1]))
       findings.push({ rule: 'machine path', line: lineAt(text, m.index), detail: 'a home folder' });
   }
+  // Not a path's inner part or a URL's (`example.com/home/x`).
+  for (const m of text.matchAll(/(?<![\w.~-])\/home\/([A-Za-z0-9._-]*[A-Za-z0-9_-]|\.+)/g)) {
+    if (!FIXTURE_HOME.test(m[1]) && !SYSTEM_HOME.test(m[1]))
+      findings.push({ rule: 'machine path', line: lineAt(text, m.index), detail: 'a home folder' });
+  }
   for (const [detail, pattern] of SECRETS) {
     for (const m of text.matchAll(pattern))
       findings.push({ rule: 'secret', line: lineAt(text, m.index), detail });
@@ -134,7 +150,15 @@ export function checkText(text, denied = new Set()) {
 export function checkPath(path) {
   const name = path.split('/').pop();
   if (/^\.env(?!\.example$)/.test(name)) return 'an env file';
-  if (/\.(?:p8|p12|pem|key|keychain|mobileprovision)$/i.test(name)) return 'a key file';
+  if (
+    /\.(?:p8|p12|pfx|pem|key|jks|keystore|keychain|keychain-db|mobileprovision|provisionprofile)$/i.test(
+      name,
+    ) ||
+    /^id_(?:rsa|dsa|ecdsa|ed25519)$/.test(name)
+  )
+    return 'a key file';
+  if (/^(?:\.netrc|\.git-credentials|credentials\.json|release\.env)$/.test(name))
+    return 'a credentials file';
   if (name === 'auth-session.json' || name === 'settings.local.json') return 'a local file';
   return null;
 }

@@ -76,6 +76,10 @@ describe('repoOnlyEntries', () => {
     expect(repoOnlyEntries(['\\pro\\docs\\x.md', '\\out\\renderer\\index.html'])).toEqual([
       'pro/docs/x.md',
     ]);
+    // An untracked folder or log nobody named: only what ships is allowed.
+    expect(repoOnlyEntries(['/.some-tool/notes.md', '/build.log', '/LICENSE', '/patches'])).toEqual(
+      ['.some-tool/notes.md', 'build.log'],
+    );
     // A dependency's own src/ folder is not the repo's.
     expect(repoOnlyEntries(['/node_modules/zod/src/index.ts'])).toEqual([]);
   });

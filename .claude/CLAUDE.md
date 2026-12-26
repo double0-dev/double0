@@ -658,6 +658,9 @@ daemon-v<protocol>-<build id>.sock`, or `/tmp/double0-daemon-<hash>/` when
   from the app's files, so the old `dist/` (installers, blockmaps) is packed
   into `app.asar` - a 2 GB archive and a 1.2 GB DMG (2026-09-16). Package
   into the default `dist/` and copy the result out.
+- **electron-builder writes `app-update.yml` only for a mac `dmg` / `zip`
+  target**, never for `dir` (PublishManager): an app packaged as `dir` and signed
+  later can never update. The release's unsigned build targets `zip` for that.
 - **Never hand-edit `node_modules/electron/dist`.** The only sanctioned
   mutation is `scripts/dev-app-icon.sh` (postinstall, macOS): it stamps the
   icon, patches `CFBundleName`/`CFBundleDisplayName` to `double0` and re-signs

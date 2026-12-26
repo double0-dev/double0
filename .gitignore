@@ -72,3 +72,9 @@ resources/remote/
 
 # Working papers: plans and specs are kept out of the repository
 pro/docs/plan/
+
+# Signing material and credentials: never in the repository
+*.p8
+*.p12
+*.pfx
+release.env
